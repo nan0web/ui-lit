@@ -1,0 +1,23 @@
+{
+	"name": "@nan0web/ui-lit/core",
+	"version": "1.0.0",
+	"type": "module",
+	"main": "./alert.js",
+	"exports": {
+		"./alert": "./alert.js",
+		"./button": "./button.js",
+		"./card": "./card.js",
+		"./spinner": "./spinner.js"
+	},
+	"files": [
+		"*.js",
+		"*.d.ts",
+		"test/"
+	],
+	"scripts": {
+		"test": "node --test ./test/*.test.js"
+	},
+	"dependencies": {
+		"lit": "^3.3.1"
+	}
+}
