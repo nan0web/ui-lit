@@ -3,12 +3,25 @@
 	"private": true,
 	"scripts": {
 		"test": "node --test ./packages/*/test/*.test.js",
+		"test:docs": "node --test src/README.md.js",
+		"test:all": "npm run test && npm run test:docs && npm run build && npm run knip",
+		"test:e2e": "open http://localhost:4260/e2e/playground.html",
+		"test:ci": "node e2e/ci-runner.js",
+		"knip": "knip --production",
 		"build": "echo 'No build required'",
-		"dev": "cd docs && vite"
+		"dev": "vite --config e2e/vite.config.js",
+		"release:spec": "node --test \"releases/**/*.spec.js\"",
+		"release:verify": "node --test \"src/test/releases/**/*.test.js\""
 	},
 	"devDependencies": {
 		"@nan0web/test": "workspace:*",
+		"knip": "^5.85.0",
 		"vite": "^7.1.3"
 	},
-	"packageManager": "pnpm@10.11.0"
+	"packageManager": "pnpm@10.11.0",
+	"dependencies": {
+		"@nan0web/db-browser": "workspace:*",
+		"@nan0web/log": "1.1.1",
+		"lit": "^3.3.2"
+	}
 }

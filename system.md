@@ -1,6 +1,7 @@
 # Системна інструкція system.md / NaN•Web UI Lit
 
 _Minimal · Modular · Literal · Universal · Zero-Build_
+
 > 🔧 Pure **JavaScript (no TS in runtime)**, **Vite-powered**, **ESM-first**, **Lit-based**, **fully tree-shakeable UI components** for the modern web.
 
 ---
@@ -16,6 +17,63 @@ _Minimal · Modular · Literal · Universal · Zero-Build_
 - ✅ Немає збірок в бібліотеці — **все ESM, "as-is"**
 - ✅ Працює з **Vite, Webpack, Rollup, CDN, Deno, Bun**
 - ✅ Працює з **React, Vue, Svelte, Alpine, чистим HTML**
+
+---
+
+## 🏛 Архітектура: Data-Driven UI (AST & Компоненти)
+
+> **Будь-яка UI-бібліотека (`ui-lit`, `ui-react`, `ui-cli`) є лише інтерпретатором (рендер-рушієм) структури даних (JSON/YAML).**
+
+Ми будуємо **Model-Driven (Data-Driven)** систему. Це означає, що логіка і структура лежать у даних (MD з Frontmatter або YAML/JSON), а інтерфейс їх лише мапить у візуальне або текстове середовище.
+
+### Базові Принципи Рендерингу `$content`:
+
+1. **Базовий контент — це стандартні HTML-теги**:
+   - Ми **не вигадуємо** абстрактні типи на кшталт `heading` або `paragraph`.
+   - Замість цього ми використовуємо семантичні імена як типи вузлів: `h1`, `p`, `ul`, `ol`, `li`, `blockquote`.
+   - Це дозволяє зберегти семантику браузера та легкість коду, а `ui-react` чи `ui-lit` зможуть мапити їх безпосередньо в `<h1 class="...">`.
+
+2. **Реєстр Компонентів та Аліаси (Component Registry)**:
+   - Всі вузли (як стандартні теги, так і специфічні `App.Auth.SignUp`, `ui-page`) лежать в єдиному масиві AST.
+   - Рекурсивний рендер-луп (`_renderItem`) перебирає масив і шукає компонент у **Локальному Реєстрі (Alias Registry)**.
+   - **Вирішення колізій (Scoped Configuration)**: Щоб уникнути конфліктів просторів імен між розробниками (наприклад, два різних `chat.app`), застосунок сам розподіляє мікро-додатки під час ініціалізації:
+
+     ```javascript
+     import { uiLitApp } from '@nan0web/ui-lit'
+     import yaroChatManifest from 'yaro-chat.app'
+
+     // AST ключ "App.Chat.*" буде рендерити компоненти з yaroChat
+     uiLitApp.registerApps({
+       Chat: yaroChatManifest,
+     })
+     ```
+
+     Завдяки цьому ми тримаємо AST декларативним і коротким, а браузерні Web Components (напр. `<yaro-chat-window>`) реєструються динамічно без ризику колізій у глобальному `customElements`.
+
+3. **Плоскі пропси (без `options`) та Data Binding**:
+   - Всі налаштування компонента передаються як ключі самого об'єкта (напр. `showSidebar: false`), щоб уникнути зайвого вкладення `options`.
+   - Ключ `data` містить дочірні вузли. Замість величезних вкладених дерев, рутові компоненти типу `ui-page`, можуть автоматично підтягувати дітей зі змінної документа.
+   - **Два рівні рендеру**:
+     - `$content` — верхній рівень абстракції (layout/middleware), задає "оболонку" (напр. `ui-header`, `ui-page`). Зазвичай це спільний масив для застосунку і він використовується лише головним рендером.
+     - `content` — власне контент самої сторінки (те, що парситься з Markdown або лежить у полі `content` конкретної сторінки).
+
+### Приклад YAML-Схеми (AST):
+
+```yaml
+# Це конфігурація відображення (верхній рівень), вона вирішує ЯК рендерити.
+$content:
+  - ui-header: true
+  - ui-page:
+      showSidebar: false
+      # Неявний (автоматичний) data binding: ui-page візьме масив із `doc.content` нижче.
+
+# А це дані (нижній рівень), вони вирішують ЩО рендерити.
+title: 'Головна сторінка'
+content:
+  - h1.gradient-text: 'Воля — це не дар. Це навичка.'
+  - p: 'Ласкаво просимо до willni.'
+  - App.Auth.SignUp: true
+```
 
 ---
 
@@ -38,9 +96,9 @@ _Minimal · Modular · Literal · Universal · Zero-Build_
 ## 🔌 Імпорт — простий, модульний
 
 ```js
-import '@nan0web/ui-lit/core/alert.js';
-import '@nan0web/ui-lit/form/input.js';
-import '@nan0web/ui-lit/form/form.js';
+import '@nan0web/ui-lit/core/alert.js'
+import '@nan0web/ui-lit/form/input.js'
+import '@nan0web/ui-lit/form/form.js'
 ```
 
 > ✅ Ніяких збірок.  
@@ -52,6 +110,7 @@ import '@nan0web/ui-lit/form/form.js';
 ## 🧱 Компоненти — окремо, без залежностей
 
 Кожен компонент — `.js` файл, який:
+
 - Розширює `LitElement`
 - Має `customElements.define(...)`, лише якщо такого тега ще немає
 - Використовує тільки те, що явно імпортовано
@@ -60,9 +119,9 @@ import '@nan0web/ui-lit/form/form.js';
 ### Приклад: `form/input.js`
 
 ```js
-import { LitElement, html } from 'lit';
-import '@nan0web/ui-lit/theme'; // ← гарантує, що стилі є
-import { t } from '@nan0web/ui-lit/i18n';
+import { LitElement, html } from 'lit'
+import '@nan0web/ui-lit/theme' // ← гарантує, що стилі є
+import { t } from '@nan0web/ui-lit/i18n'
 
 class UIInput extends LitElement {
   static properties = {
@@ -72,13 +131,13 @@ class UIInput extends LitElement {
     value: { type: String },
     required: { type: Boolean },
     placeholder: { type: String },
-    options: { type: Array }
-  };
+    options: { type: Array },
+  }
 
   constructor() {
-    super();
-    this.type = 'text';
-    this.required = false;
+    super()
+    this.type = 'text'
+    this.required = false
   }
 
   render() {
@@ -89,7 +148,7 @@ class UIInput extends LitElement {
           <input type="checkbox" .checked=${this.value} @change=${this._onChange} />
           <span><slot>${this.label}</slot></span>
         </label>
-      `;
+      `
     }
 
     return html`
@@ -103,25 +162,25 @@ class UIInput extends LitElement {
           @input=${this._onInput}
         />
       </label>
-    `;
+    `
   }
 
   _onInput(e) {
-    this.value = e.target.value;
-    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    this.value = e.target.value
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
   }
 
   _onChange(e) {
-    this.value = e.target.checked;
-    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    this.value = e.target.checked
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
   }
 }
 
 if (!customElements.get('ui-input')) {
-  customElements.define('ui-input', UIInput);
+  customElements.define('ui-input', UIInput)
 }
 
-export default UIInput;
+export default UIInput
 ```
 
 > ✅ Якщо ти імпортуєш `input.js` — у бандл потрапляє **тільки цей клас**, без решти.
@@ -134,23 +193,35 @@ export default UIInput;
 
 ```js
 // my-forms.js
-import { UIForm } from '@nan0web/ui-lit/form';
+import { UIForm } from '@nan0web/ui-lit/form'
 
 class ContactForm extends UIForm {
-  name = '';
-  email = '';
-  agree = false;
+  name = ''
+  email = ''
+  agree = false
 
-  get emailLabel() { return 'Електронна пошта' }
-  get emailType() { return 'email' }
-  get emailRequired() { return true }
+  get emailLabel() {
+    return 'Електронна пошта'
+  }
+  get emailType() {
+    return 'email'
+  }
+  get emailRequired() {
+    return true
+  }
 
-  get agreeLabel() { return 'Я погоджуюся з умовами' }
-  get agreeType() { return 'checkbox' }
-  get agreeRequired() { return true }
+  get agreeLabel() {
+    return 'Я погоджуюся з умовами'
+  }
+  get agreeType() {
+    return 'checkbox'
+  }
+  get agreeRequired() {
+    return true
+  }
 
   get emailValidate() {
-    return value => value?.includes('@') ? null : t('input.invalid.email');
+    return (value) => (value?.includes('@') ? null : t('input.invalid.email'))
   }
 }
 ```
@@ -158,13 +229,15 @@ class ContactForm extends UIForm {
 ### Використання: без `.schema`
 
 ```html
-<ui-form .value=${this.form} @formSubmit=${this.onSubmit}></ui-form>
+<ui-form .value="${this.form}" @formSubmit="${this.onSubmit}"></ui-form>
 ```
 
 > ✅ `<ui-form>` робить:
+>
 > ```js
-> this.schema = this.value?.constructor;
+> this.schema = this.value?.constructor
 > ```
+>
 > Подальша автогенерація полів — на основі властивостей класу та getter'ів.
 
 ---
@@ -172,9 +245,9 @@ class ContactForm extends UIForm {
 ## 🌍 Локалізація: `@nan0web/ui-lit/i18n`
 
 ```js
-import { t } from '@nan0web/ui-lit/i18n';
+import { t } from '@nan0web/ui-lit/i18n'
 
-t('form.submit')           // → "Надіслати"
+t('form.submit') // → "Надіслати"
 t('input.required', { field: 'Ім’я' }) // → "Поле «Ім’я» обов’язкове"
 ```
 
@@ -187,7 +260,9 @@ t('input.required', { field: 'Ім’я' }) // → "Поле «Ім’я» об�
 ## 🎨 Стилі: `@nan0web/ui-lit/theme`
 
 ### Нульовий JS, тільки CSS
+
 Короткі, лаконічні, не конфліктують:
+
 ```css
 /* theme.css */
 :root {
@@ -197,14 +272,14 @@ t('input.required', { field: 'Ім’я' }) // → "Поле «Ім’я» об�
   --ra-xl: 16px;
   --ra-round: 50%;
 
-  --co: #005fcc;           /* primary */
-  --co-on: white;          /* on primary */
+  --co: #005fcc; /* primary */
+  --co-on: white; /* on primary */
   --co-danger: #d32f2f;
   --co-success: #2e7d32;
 
-  --ba: white;             /* background */
+  --ba: white; /* background */
   --ba-surface: #f8f9fa;
-  --ba-overlay: rgba(0,0,0,0.4);
+  --ba-overlay: rgba(0, 0, 0, 0.4);
 
   --pa-xs: 4px;
   --pa-sm: 8px;
@@ -218,15 +293,16 @@ t('input.required', { field: 'Ім’я' }) // → "Поле «Ім’я» об�
 
 ```js
 // theme.js — імпортує CSS
-import './theme.css';
+import './theme.css'
 
 // нічого більше не робить
 // просто гарант, що стилі завантажені
 ```
 
 > Імпортуй **один раз** у додатку:
+>
 > ```js
-> import '@nan0web/ui-lit/theme';
+> import '@nan0web/ui-lit/theme'
 > ```
 
 > ✔️ Все решта використовує `--co`, `--ra-md`, `--pa-sm` — **без JS-логіки**.
@@ -247,9 +323,11 @@ import './theme.css';
 ```
 
 > Або:
+>
 > ```html
 > <html class="theme-dark"></html>
 > ```
+>
 > — з можливістю керування через `<ui-theme>`:
 > `<ui-theme mode="dark|light|system">` для керування темою через JS.
 
@@ -263,18 +341,22 @@ import './theme.css';
 - Компілюється **фінальним додатком** (Vite, esbuild тощо)
 
 > ✅ Ти робиш:
+>
 > ```bash
 > git clone git@github.com:nan0web/ui-lit.git
 > ```
+>
 > і використовуєш прямо:
+>
 > ```js
 > import '@nan0web/ui-lit/form/input.js'
 > ```
 
 > Навіть **CDN**:
+>
 > ```html
 > <script type="module">
->   import 'https://cdn.jsdelivr.net/npm/@nan0web/ui-lit@1/core/alert.js';
+>   import 'https://cdn.jsdelivr.net/npm/@nan0web/ui-lit@1/core/alert.js'
 > </script>
 > ```
 
@@ -318,12 +400,12 @@ import './theme.css';
 
 ## 🧾 Конфлікти: малоймовірні
 
-| Проблема | Рішення |
-|---------|--------|
-| `--co`, `--ra` | Ймовірність колізії — близька до нуля. Немає стандартних `--co` в CSS. |
-| `ui-*` теги | Унікальний префікс. Немає в стандартах HTML. |
-| Подвійна реєстрація | `if (!customElements.get('ui-input')) { define }` |
-| `i18n` пакет | Використовує `@lit/localize`, але може бути легковажним фолбеком |
+| Проблема            | Рішення                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| `--co`, `--ra`      | Ймовірність колізії — близька до нуля. Немає стандартних `--co` в CSS. |
+| `ui-*` теги         | Унікальний префікс. Немає в стандартах HTML.                           |
+| Подвійна реєстрація | `if (!customElements.get('ui-input')) { define }`                      |
+| `i18n` пакет        | Використовує `@lit/localize`, але може бути легковажним фолбеком       |
 
 ---
 
@@ -346,5 +428,53 @@ import './theme.css';
 
 `@nan0web/ui-lit — Build the web, as it should be.`
 
----  
+---
+
+## 🧪 Стратегія тестування
+
+### 3 рівні тестів
+
+| Рівень         | Скрипт          | Що тестує                           | Середовище              |
+| -------------- | --------------- | ----------------------------------- | ----------------------- |
+| Unit           | `pnpm test`     | Клас, CSS, properties, методи       | Node.js (`node --test`) |
+| E2E In-Browser | `pnpm test:e2e` | Рендеринг, Shadow DOM, events, a11y | Реальний браузер        |
+| CI Headless    | `pnpm test:ci`  | Те ж саме, автоматизовано           | Playwright headless     |
+
+### Архітектурне рішення: In-Browser як Primary E2E
+
+> Web Component живе у браузері — тож і тестуй його в браузері.
+> Тестувати Shadow DOM у Node.js — це ставити ремісника на чуже ремесло.
+
+**In-browser тести** (`e2e/e2e-smoke.js`) запускаються прямо на сторінці пісочниці:
+
+- **237 асертів**, 25 компонентів, ~800ms час виконання
+- Прямий доступ до `shadowRoot`, подій, CSS Computed Styles
+- Sticky результат-бар + розгортаюча detail panel
+- Нуль залежностей — чистий JavaScript
+
+**CI Headless** (`e2e/ci-runner.js`) — мінімальний скрипт (~50 рядків), що:
+
+1. Відкриває `playground.html` в headless Chromium
+2. Чекає на `#e2e-results`
+3. Читає `data-passed` / `data-failed`
+4. Виходить з кодом 0 або 1
+
+```bash
+# Щоденна робота — відкрити браузер і побачити результат
+pnpm dev &
+pnpm test:e2e
+
+# CI/CD — автоматична перевірка
+pnpm test:ci
+```
+
+### Чому не чистий Playwright?
+
+- Playwright з Web Components + Shadow DOM потребує `page.evaluate()` для кожної перевірки
+- Це **сериалізація/десериалізація** через CDP — втрата точності
+- Bootstrap browsers = +300MB, +120s bootstrap time
+- In-browser дає **пряме спостереження** без посередників
+
+---
+
 📝 system.md / v1.0-final — Ready for implementation.
