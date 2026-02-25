@@ -1,6 +1,44 @@
 {
 	"name": "@nan0web/ui-lit",
-	"private": true,
+	"version": "1.1.0",
+	"description": "Universal Web Components UI Kit on Lit — zero-dependency, data-driven, OLMUI-ready",
+	"type": "module",
+	"main": "packages/core/index.js",
+	"exports": {
+		".": "./packages/core/index.js",
+		"./core": "./packages/core/index.js",
+		"./core/*": "./packages/core/*.js"
+	},
+	"files": [
+		"packages/core/*.js",
+		"packages/core/package.json",
+		"!packages/core/test/",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"keywords": [
+		"web-components",
+		"lit",
+		"ui-kit",
+		"design-system",
+		"olmui",
+		"zero-dependency",
+		"data-driven",
+		"shadow-dom",
+		"custom-elements",
+		"nan0web"
+	],
+	"author": "ЯRаСлав YaRaSLove <support@yaro.page>",
+	"license": "ISC",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/nicoth-in/nan.web.git",
+		"directory": "packages/ui-lit"
+	},
+	"homepage": "https://ui-lit.nan0web.org",
+	"engines": {
+		"node": ">=18"
+	},
 	"scripts": {
 		"test": "node --test ./packages/*/test/*.test.js",
 		"test:docs": "node --test src/README.md.js",
